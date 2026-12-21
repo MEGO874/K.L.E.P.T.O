@@ -1,0 +1,12 @@
+public class EnemyHealth
+{
+    public int health;
+    private float healthCurrent = 1f;
+
+    public float Current { get { return healthCurrent; } }
+}
+
+public class GameDirector
+{
+    public void SetDisableInput(int duration) { }
+}

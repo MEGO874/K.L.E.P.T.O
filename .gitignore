@@ -1,0 +1,15 @@
+/build/
+/Reports/
+*.exe
+*.dll
+*.nupkg
+*.pdb
+*.backup
+*.log
+*.user
+.vs/
+profile.txt
+session.txt
+status.txt
+compatibility-*.json
+latest.json
