@@ -4,7 +4,7 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("K.L.E.P.T.O.")]
 [assembly: AssemblyProduct("K.L.E.P.T.O.")]
-[assembly: AssemblyVersion("5.1.0.0")]
+[assembly: AssemblyVersion("5.1.1.0")]
 
 namespace Klepto
 {

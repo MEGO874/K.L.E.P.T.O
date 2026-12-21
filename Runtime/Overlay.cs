@@ -14,6 +14,7 @@ namespace Klepto
 
         private readonly Settings settings = new Settings();
         private readonly TargetColors colors = new TargetColors();
+        private readonly StatusPublisher status = new StatusPublisher();
         private VisibleScene scene;
         private HudRenderer hud;
         private OutlineRenderer outlines;
@@ -37,7 +38,7 @@ namespace Klepto
             menu = new GameMenu(settings);
             scene = new VisibleScene(settings);
             hud = new HudRenderer(settings, colors);
-            Report("ready");
+            status.Publish("ready");
         }
 
         private void ApplySettings()
@@ -57,7 +58,7 @@ namespace Klepto
                 UpdateScene(now);
                 if (now < nextReport) return;
                 nextReport = now + ReportInterval;
-                Report(outlinesFailed ? "outline" : "ok " + scene.Targets.Count);
+                status.Publish(outlinesFailed ? "outline" : "ok " + scene.Targets.Count);
             }
             catch (IOException) { }
             catch (Exception error) { Recover(error); }
@@ -148,18 +149,11 @@ namespace Klepto
             }
         }
 
-        private static void Report(string status)
-        {
-            try { Files.WriteText(Files.Status, status); }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
-        }
-
         private void Recover(Exception error)
         {
             retryAt = Time.unscaledTime + ErrorCooldown;
             Debug.LogException(error);
-            Report("error");
+            status.Publish("error");
         }
 
         private void DisableOutlines(Exception error)

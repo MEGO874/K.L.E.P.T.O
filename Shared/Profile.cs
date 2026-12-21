@@ -20,7 +20,7 @@ namespace Klepto
             Write(path, Encoding.UTF8.GetBytes(text));
         }
 
-        public static void Write(string path, byte[] bytes)
+        public static void Write(string path, byte[] bytes, bool flushToDisk = true)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             string temporary = path + "." + Guid.NewGuid().ToString("N");
@@ -29,7 +29,7 @@ namespace Klepto
                 using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
                     stream.Write(bytes, 0, bytes.Length);
-                    stream.Flush(true);
+                    if (flushToDisk) stream.Flush(true);
                 }
 
                 if (File.Exists(path)) File.Replace(temporary, path, null);

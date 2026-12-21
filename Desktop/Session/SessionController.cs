@@ -9,8 +9,8 @@ namespace Klepto
     internal sealed class SessionController
     {
         private static readonly TimeSpan LaunchTimeout = TimeSpan.FromSeconds(100);
-        private static readonly TimeSpan StatusTimeout = TimeSpan.FromSeconds(10);
         private readonly GameSession session;
+        private StatusMonitor monitor = new StatusMonitor(DateTime.MinValue);
         private DateTime started;
         private bool sawGame;
         private bool failed;
@@ -58,6 +58,7 @@ namespace Klepto
             {
                 if (!session.Prepare(confirm)) return;
                 started = DateTime.UtcNow;
+                monitor = new StatusMonitor(started);
                 sawGame = false;
                 Process.Start(new ProcessStartInfo(Product.SteamUri) { UseShellExecute = true });
             }
@@ -102,24 +103,13 @@ namespace Klepto
             }
 
             sawGame = true;
-            SetState(ReadStatus(), SessionAction.Minimize);
+            SetState(monitor.Read(DateTime.UtcNow), SessionAction.Minimize);
         }
 
         private void SetState(string text, SessionAction action)
         {
             Status = text;
             Action = action;
-        }
-
-        private static string ReadStatus()
-        {
-            if (DateTime.UtcNow - File.GetLastWriteTimeUtc(Files.Status) > StatusTimeout)
-                return "Waiting for Unity";
-
-            string signal = File.ReadAllText(Files.Status);
-            if (signal == "error") return "Overlay error";
-            if (signal == "outline") return "Labels only";
-            return signal.StartsWith("ok ", StringComparison.Ordinal) ? "Objects: " + signal.Substring(3) : "Loading";
         }
     }
 }

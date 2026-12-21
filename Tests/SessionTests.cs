@@ -41,7 +41,9 @@ namespace Klepto
 
         private static void TestRoundTrip(GameSession session, string game, string fixture, string runtime)
         {
-            Tests.Equal(true, session.Prepare(report => true), "prepare");
+            File.WriteAllText(Files.Status, "ok 99");
+            using (File.Open(Files.Status, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                Tests.Equal(true, session.Prepare(report => true), "prepare with locked previous status");
             Tests.Equal(true, session.Pending, "recovery journal");
             Tests.Equal(true, File.Exists(runtime), "runtime written");
             foreach (var manifest in UnityManifest.Required)

@@ -30,6 +30,7 @@ namespace Klepto
                 TestSettings();
                 TestLabels();
                 TestLayers();
+                StatusTests.Run();
                 MenuTests.Run(output);
                 SessionTests.Run(args[0], temporary, output);
                 Console.WriteLine("Passed " + checks + " checks.");

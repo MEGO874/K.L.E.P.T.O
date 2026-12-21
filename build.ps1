@@ -79,7 +79,9 @@ if ($Test) {
     $stub = Join-Path $fixture 'Assembly-CSharp.dll'
     Invoke-Compiler @('/target:library', "/out:$stub") @('Tests\ChangedGame.fixture')
     $runner = Join-Path $build 'Tests.exe'
-    $sources = $shared + $desktop + @(Get-SourceFiles 'Tests') + @('Runtime\World\Label.cs','Runtime\Geometry\LayerAssignment.cs')
+    $sources = $shared + $desktop + @(Get-SourceFiles 'Tests') + @(
+        'Runtime\World\Label.cs', 'Runtime\Geometry\LayerAssignment.cs', 'Runtime\StatusPublisher.cs'
+    )
     Invoke-Compiler ($windows + @('/main:Klepto.Tests',"/out:$runner")) $sources
     & $runner $GameDirectory $build
     if ($LASTEXITCODE) { throw 'Tests failed.' }

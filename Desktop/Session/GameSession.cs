@@ -62,7 +62,6 @@ namespace Klepto
 
             CheckAccess();
             byte[] runtime = BundledFiles.Read("runtime");
-            File.Delete(Files.Status);
             inspection.BackUp(root, runtime);
             try
             {
