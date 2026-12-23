@@ -1,52 +1,52 @@
 # K.L.E.P.T.O.
 
-Компактная панель и игровой оверлей для Windows x64 и Steam-версии R.E.P.O. Меню управляет подсветкой монстров, ценностей, игроков, голов для возрождения, точек сдачи и грузовика. Интерфейс и названия объектов на английском.
+A compact Windows x64 control panel and in-game overlay for the Steam version of R.E.P.O. Use the menu to highlight monsters, valuables, players, heads for reviving teammates, extraction points, and the truck. The interface and object names are in English.
 
-[Скачать EXE](https://github.com/MEGO874/K.L.E.P.T.O/releases/latest) · [Лицензия MIT](LICENSE)
+[Download the EXE](https://github.com/MEGO874/K.L.E.P.T.O/releases/latest) · [MIT license](LICENSE)
 
-## Запуск
+## Getting started
 
-1. Закройте игру. Если предыдущий сеанс прервался, дайте панели восстановить файлы.
-2. Запустите `K.L.E.P.T.O.exe`. Стандартная папка игры — `C:\Program Files (x86)\Steam\steamapps\common\REPO`.
-3. Нажмите **Start R.E.P.O.**. Панель можно свернуть. После выхода из игры дождитесь статуса **Ready**.
+1. Close the game. If the previous session ended unexpectedly, let the panel restore the game files.
+2. Run `K.L.E.P.T.O.exe`. The default game folder is `C:\Program Files (x86)\Steam\steamapps\common\REPO`.
+3. Click **Start R.E.P.O.** You can minimize the panel while playing. After you quit the game, wait for the status to return to **Ready**.
 
-| Клавиша | Действие |
+| Key | Action |
 | --- | --- |
-| Insert или Home | Открыть или закрыть меню |
-| F8 | Включить или выключить все метки |
-| ← и → | Сменить вкладку |
-| ↑ и ↓ | Выбрать строку |
-| Enter или пробел | Переключить параметр или увеличить значение |
-| − и + | Изменить значение |
-| Esc | Закрыть меню |
+| Insert or Home | Open or close the menu |
+| F8 | Toggle all markers |
+| ← and → | Switch tabs |
+| ↑ and ↓ | Select a row |
+| Enter or Space | Toggle a setting or increase its value |
+| − and + | Decrease or increase a value |
+| Esc | Close the menu |
 
-Профиль и служебные файлы находятся в `%LOCALAPPDATA%\K.L.E.P.T.O`. При первом запуске панель импортирует прежний профиль Contour, если он сохранился.
+The panel stores your profile and support files in `%LOCALAPPDATA%\K.L.E.P.T.O`. On first launch, it imports your previous Contour profile if one is available.
 
-## Статус во время игры
+## In-game status
 
-Начиная с версии 5.1.1 оверлей записывает `status.txt` в фоновом потоке. Если файл занят, панель оставляет последнее значение на экране и повторяет чтение без всплывающего окна. Через 10 секунд без свежего статуса появляется **Waiting for Unity**. Как только поступит новый статус, панель обновится сама.
+Starting with version 5.1.1, the overlay writes `status.txt` on a background thread. If the file is busy, the panel keeps the last status on screen and retries the read without opening a dialog. After 10 seconds without an update, the panel displays **Waiting for Unity**. It refreshes automatically when a new status arrives.
 
-**ClientTimeout** в журнале игры относится к соединению Photon. Для диагностики сравните строки `network disconnect report` и `Voice Disconnected` в `%USERPROFILE%\AppData\LocalLow\semiwork\Repo\Player.log` и `Player-prev.log`. Вторая строка относится к голосовому чату. Перед публикацией фрагмента журнала уберите идентификаторы игроков и комнат.
+**ClientTimeout** in the game log refers to the Photon connection. To diagnose a disconnect, compare the `network disconnect report` and `Voice Disconnected` entries in `%USERPROFILE%\AppData\LocalLow\semiwork\Repo\Player.log` and `Player-prev.log`. The second entry refers to voice chat. Remove player and room IDs before sharing any log excerpts.
 
-## Проверка после обновления игры
+## Checking compatibility after a game update
 
-Закройте игру и нажмите **Dump** в окне Windows. Панель прочитает метаданные установленных DLL и оба манифеста Unity с диска. Игра не запускается. При проверке файлы игры остаются без изменений.
+Close the game and click **Dump** in the desktop panel. The panel reads the metadata of the installed DLLs and both Unity manifests from disk. The game stays closed and its files remain unchanged.
 
-Последний отчёт — `%LOCALAPPDATA%\K.L.E.P.T.O\Reports\latest.json`. В этой же папке сохраняются версии отчётов по номеру билда и отпечатку содержимого. В окне результата можно открыть папку с выделенным файлом. Программа ничего не отправляет в сеть при диагностике.
+The latest report is saved to `%LOCALAPPDATA%\K.L.E.P.T.O\Reports\latest.json`. The same folder holds earlier reports identified by build number and content fingerprint. From the results window, you can open the folder with the report selected. Diagnostics run entirely offline.
 
-| Result | Что означает | Что делать |
+| Result | Meaning | Next step |
 | --- | --- | --- |
-| `reference` | Файлы совпали с эталоном 0.5.4, Steam Build 26893562. | Обычный запуск. |
-| `unverified` | Билд или файлы изменились, нужные объявления и структура JSON сохранились. | Перед запуском панель покажет предупреждение и запросит подтверждение. |
-| `blocked` | Найден конфликт, файл недоступен или изменилась структура данных. | Откройте `Problems`. До устранения причины панель не начинает новый сеанс. |
+| `reference` | The files match the reference version, 0.5.4, Steam Build 26893562. | Launch as usual. |
+| `unverified` | The build or files have changed, but the required declarations and JSON structure are intact. | The panel displays a warning and asks for confirmation before launch. |
+| `blocked` | The check found a conflict, an inaccessible file, or a change in the data structure. | Open `Problems`. The panel blocks new sessions until you resolve the issue. |
 
-При обычном запуске панель выполняет те же проверки. Для изменившегося или несовместимого билда она автоматически сохраняет отчёт до записи в каталог игры. В `ChangedFiles` перечислены отличия от эталона, в `Sha256` — контрольные суммы, в `Verified` — найденные типы, методы, поля и состояния. Проверка охватывает прямые ссылки оверлея и поля, которые он читает по имени.
+The panel runs the same checks at launch. If the build has changed or is incompatible, it saves a report before writing to the game directory. `ChangedFiles` lists differences from the reference build. `Sha256` contains checksums. `Verified` lists the types, methods, fields, and states the panel found. The check covers the overlay's direct references and the fields it reads by name.
 
-Если поменялся тип поля или сигнатура метода, посмотрите ожидаемое и найденное объявления в `Problems`. Для исправления может понадобиться обновить исходники и пересобрать программу. Совпадение сигнатур не гарантирует прежнее поведение игры. Отчёт не содержит тела методов, содержимое памяти, сохранения или игровые DLL.
+If a field type or method signature has changed, compare the expected and actual declarations in `Problems`. You may need to update the source and rebuild. Matching signatures alone cannot guarantee that the game still behaves the same way. Reports exclude method bodies, memory contents, saved games, and game DLLs.
 
-### Командная строка
+### Command line
 
-В PowerShell из каталога EXE можно запустить только диагностику.
+To run diagnostics only, open PowerShell in the folder containing the EXE.
 
 ```powershell
 $check = Start-Process -FilePath .\K.L.E.P.T.O.exe -ArgumentList '--dump' -Wait -PassThru
@@ -54,24 +54,24 @@ $check.ExitCode
 Get-Content "$env:LOCALAPPDATA\K.L.E.P.T.O\Reports\latest.json" -Raw | ConvertFrom-Json
 ```
 
-Синтаксис — `K.L.E.P.T.O.exe --dump [папка-игры] [папка-отчётов]`. Для пути с пробелами используйте кавычки. Если передать только каталог игры, отчёты сохранятся в обычной папке профиля.
+Use `K.L.E.P.T.O.exe --dump [game-folder] [reports-folder]`. Quote paths that contain spaces. If you specify only the game folder, the panel saves reports in the default location under your profile.
 
-| Код | Результат |
+| Exit code | Result |
 | --- | --- |
-| 0 | Проверка прошла. Смотрите `Result` для различения эталонной и новой версии. |
-| 2 | Запуск заблокирован, отчёт создан. |
-| 1 | Диагностика не завершилась, например нет доступа к папке отчётов. |
-| 64 | Некорректные аргументы. |
+| 0 | The check passed. See `Result` to distinguish the reference build from a new one. |
+| 2 | Launch was blocked and a report was created. |
+| 1 | Diagnostics could not finish. For example, the reports folder might be inaccessible. |
+| 64 | Invalid arguments. |
 
-## Файлы сеанса
+## Session files
 
-При запуске через панель в `REPO_Data` временно меняются `ScriptingAssemblies.json` и `RuntimeInitializeOnLoads.json`. В `Managed` добавляется `KleptoRuntime.dll`. Панель сохраняет резервные копии и журнал рядом с профилем. При закрытии окна во время игры она ждёт завершения игры.
+When you launch the game through the panel, it temporarily modifies `ScriptingAssemblies.json` and `RuntimeInitializeOnLoads.json` under `REPO_Data` and adds `KleptoRuntime.dll` to `Managed`. It stores backups and a recovery journal alongside your profile. If you close the panel while playing, it waits for the game to exit.
 
-При восстановлении панель сверяет отпечатки исходных и временных файлов. Если Steam уже заменил манифест чистой версией, она остаётся на месте. Если изменённый файл всё ещё содержит запись оверлея, автоматическое восстановление останавливается. Сохраните журнал и резервные копии, закройте игру и проверьте целостность файлов через Steam. Затем снова откройте панель. Поддерживаются журналы версии 5.0.
+During recovery, the panel checks the fingerprints of the original and temporary files. If Steam has already replaced a manifest with a clean copy, the panel keeps it. If a changed file still contains the overlay entry, automatic recovery stops. Keep the journal and backups, close the game, and verify the integrity of the game files in Steam. Then reopen the panel. Version 5.0 journals are supported.
 
-## Сборка и тесты
+## Building and testing
 
-Нужны Windows x64, PowerShell, .NET Framework 4.8 с компилятором C# и установленные библиотеки R.E.P.O. Первый запуск скрипта скачивает Mono.Cecil 0.11.6 из NuGet и проверяет SHA-256 архива. Для автономной сборки положите `mono.cecil.0.11.6.nupkg` в `build` заранее.
+You need Windows x64, PowerShell, .NET Framework 4.8 with the C# compiler, and the installed R.E.P.O. libraries. On its first run, the script downloads Mono.Cecil 0.11.6 from NuGet and checks the archive's SHA-256 checksum. For an offline build, place `mono.cecil.0.11.6.nupkg` in `build` beforehand.
 
 ```powershell
 git clone https://github.com/MEGO874/K.L.E.P.T.O.git
@@ -79,19 +79,19 @@ Set-Location K.L.E.P.T.O
 .\build.ps1 -Test
 ```
 
-Для другой библиотеки Steam можно указать путь при компиляции через `-GameDirectory 'D:\SteamLibrary\steamapps\common\REPO'`. Этот параметр задаёт источник ссылок компилятора и данных теста. Панель использует стандартный путь, указанный в разделе «Запуск».
+If you use a different Steam library, pass `-GameDirectory 'D:\SteamLibrary\steamapps\common\REPO'` to the build script. This sets the source of compiler references and test data. The panel still uses the default path listed under [Getting started](#getting-started).
 
-Сборка создаёт один EXE в корне. Тесты используют отдельный временный каталог, проверяют интерфейс, профили, метки, отчёты и восстановление файлов. Закройте R.E.P.O. перед тестами. Тесты не запускают игру. В `build` остаются промежуточные файлы и снимки интерфейса.
+The build produces a single EXE in the repository root. Close R.E.P.O. before running the tests. They use a separate temporary directory to check the interface, profiles, markers, reports, and file recovery. The game stays closed throughout. Intermediate files and interface screenshots remain in `build`.
 
-| Каталог | Содержимое |
+| Directory | Contents |
 | --- | --- |
-| Desktop/Compatibility | Чтение метаданных, проверка структуры Unity и JSON-отчёты |
-| Desktop/Session | Запуск через Steam, резервные копии и восстановление |
-| Desktop | Окно Windows и отрисовка меню |
-| Shared | Настройки, профиль, расположение контролов и символы |
-| Runtime | Меню Unity, объекты сцены, проекция и отрисовка |
-| Tests | Изолированные проверки и пример несовместимой сборки |
+| Desktop/Compatibility | Metadata reading, Unity structure checks, and JSON reports |
+| Desktop/Session | Steam launch, backups, and recovery |
+| Desktop | Windows interface and menu rendering |
+| Shared | Settings, profile, control layout, and symbols |
+| Runtime | Unity menu, scene objects, projection, and rendering |
+| Tests | Isolated checks and an example of an incompatible build |
 
-## Лицензия
+## License
 
-Исходный код K.L.E.P.T.O. распространяется по [MIT](LICENSE). В состав EXE входит [Mono.Cecil](THIRD-PARTY-NOTICES.txt). Игровые библиотеки и ресурсы R.E.P.O. в поставку не входят. Проект не связан с разработчиками игры.
+The K.L.E.P.T.O. source code is licensed under the [MIT license](LICENSE). The EXE includes [Mono.Cecil](THIRD-PARTY-NOTICES.txt). R.E.P.O. libraries and assets are excluded from the distribution. This project is independent of the game's developers.
