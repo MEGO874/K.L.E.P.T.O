@@ -1,0 +1,206 @@
+using System;
+using System.Runtime.CompilerServices;
+using Klepto;
+using UnityEngine;
+
+namespace UnityEngine
+{
+    public class Object
+    {
+        public static implicit operator bool(Object value) { return value != null; }
+    }
+
+    public sealed class Transform : Object
+    {
+        public string name = "Surface";
+        public Transform parent;
+    }
+
+    public static class Debug
+    {
+        public static void LogException(Exception error) { Console.Error.WriteLine(error); }
+    }
+}
+
+public class PhysGrabObject : UnityEngine.Object { }
+public class Enemy : UnityEngine.Object { }
+public class SlowWalkerAttack : UnityEngine.Object { }
+public class DeathPitForce : UnityEngine.Object { }
+public class RockSlideRock : UnityEngine.Object { }
+public class Trap : UnityEngine.Object { }
+public class Module : UnityEngine.Object { }
+
+public class PlayerController : UnityEngine.Object
+{
+    public static PlayerController instance;
+    public float EnergyCurrent;
+    public float EnergyStart;
+}
+
+public class SemiAffect
+{
+    public PlayerAvatar playerAvatar;
+}
+
+public class SemiAffectExploding
+{
+    public readonly SemiAffect semiAffect = new SemiAffect();
+    public bool resolved;
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void TargetResolve()
+    {
+        resolved = true;
+    }
+}
+
+public class PlayerAvatar : UnityEngine.Object
+{
+    public readonly PlayerHealth playerHealth = new PlayerHealth();
+    public static PlayerAvatar instance = new PlayerAvatar();
+}
+
+public class PlayerHealth : UnityEngine.Object
+{
+    public int health = 25;
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void Hurt(int damage, bool savingGrace, int enemyIndex, bool hurtByHeal)
+    {
+        health = Math.Max(0, health - damage);
+    }
+}
+
+public class HurtCollider : UnityEngine.Object
+{
+    public bool deathPit;
+    public bool playerKill;
+    public Enemy enemyHost;
+    public UnityEngine.Object parent;
+    public int enemyIndex = -1;
+    public readonly Transform transform = new Transform();
+    public bool fail;
+    public int damage = 40;
+
+    public T GetComponentInParent<T>() where T : class
+    {
+        return parent as T;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void PlayerHurt(PlayerAvatar player)
+    {
+        if (fail) throw new InvalidOperationException();
+        player.playerHealth.Hurt(playerKill ? player.playerHealth.health : damage, playerKill, enemyIndex, false);
+    }
+}
+
+internal static class DamageTest
+{
+    private static int checks;
+
+    private static void Hit(string name, HurtCollider source, int expected, PlayerAvatar player = null)
+    {
+        player = player ?? PlayerAvatar.instance;
+        player.playerHealth.health = 25;
+        source.PlayerHurt(player);
+        if (player.playerHealth.health != expected)
+            throw new InvalidOperationException(name + ": actual HP " + player.playerHealth.health);
+        checks++;
+    }
+
+    private static void Check(bool ok, string label)
+    {
+        if (!ok) throw new InvalidOperationException(label);
+        checks++;
+    }
+
+    private static void Explosion(PlayerAvatar target, bool expected)
+    {
+        var effect = new SemiAffectExploding();
+        effect.semiAffect.playerAvatar = target;
+        effect.TargetResolve();
+        Check(effect.resolved == expected, "Explosion resolution");
+    }
+
+    private static void TestStamina()
+    {
+        Survival.Toggle(Ability.InfStamina);
+        Check(Survival.InfStamina && !Survival.NoDeath && !Survival.NoDamage, "Independent stamina");
+        var controller = PlayerController.instance = new PlayerController { EnergyStart = 170, EnergyCurrent = 10 };
+        Survival.RefillStamina();
+        Check(controller.EnergyCurrent == 170, "Energy upgrades");
+        controller.EnergyCurrent = 190;
+        Survival.RefillStamina();
+        Check(controller.EnergyCurrent == 190, "Temporary bonus");
+        controller = PlayerController.instance = new PlayerController { EnergyStart = 100 };
+        Survival.RefillStamina();
+        Check(controller.EnergyCurrent == 100, "New level");
+        Survival.Toggle(Ability.InfStamina);
+        controller.EnergyCurrent = 3;
+        Survival.RefillStamina();
+        Check(controller.EnergyCurrent == 3, "Normal drain");
+    }
+
+    private static void Main()
+    {
+        TestStamina();
+        var player = PlayerAvatar.instance;
+        var enemy = new HurtCollider { enemyHost = new Enemy() };
+        Hit("default", enemy, 0);
+        Explosion(player, true);
+        Survival.Toggle(Ability.NoDeath);
+        Check(Survival.NoDeath, "Protection not installed");
+        Explosion(player, false);
+        Explosion(null, true);
+        Explosion(new PlayerAvatar(), true);
+        Hit("enemy", enemy, 1);
+        enemy.PlayerHurt(player);
+        Check(player.playerHealth.health == 1, "Repeated damage");
+        Hit("another player", enemy, 0, new PlayerAvatar());
+        Hit("light damage", new HurtCollider { enemyHost = new Enemy(), damage = 9 }, 16);
+        Hit("pit", new HurtCollider { deathPit = true, enemyHost = new Enemy() }, 0);
+        Hit("pit component", new HurtCollider { parent = new DeathPitForce() }, 0);
+        Hit("level trap", new HurtCollider { parent = new Trap() }, 0);
+        Hit("rock slide", new HurtCollider { parent = new RockSlideRock() }, 0);
+        Hit("level geometry", new HurtCollider { parent = new Module(), playerKill = true }, 0);
+        Hit("detached attack", new HurtCollider(), 1);
+        Hit("Trudge first hit", new HurtCollider { parent = new SlowWalkerAttack(), playerKill = true }, 1);
+        Hit("Trudge vacuum", new HurtCollider { parent = new SlowWalkerAttack(), damage = 8 }, 17);
+        Hit("Trudge impact", new HurtCollider { playerKill = true }, 1);
+        Hit("enemy index zero", new HurtCollider { enemyIndex = 0, parent = new Module() }, 1);
+        var acid = new HurtCollider { parent = new PhysGrabObject() };
+        acid.transform.parent = new Transform { name = "Acid pool" };
+        Hit("acid pool", acid, 0);
+        foreach (var hazard in new[] { "Lava", "Kill Zone", "Void_Pit", "Out-of-Bounds", "DeathPlane", "Kill_Plane" })
+        {
+            var zone = new HurtCollider { playerKill = true };
+            zone.transform.name = hazard;
+            Hit(hazard, zone, 0);
+        }
+        Hit("physics object", new HurtCollider { parent = new PhysGrabObject() }, 1);
+        try { new HurtCollider { fail = true, deathPit = true }.PlayerHurt(player); }
+        catch (InvalidOperationException) { }
+        player.playerHealth.health = 25;
+        player.playerHealth.Hurt(50, false, -1, false);
+        Check(player.playerHealth.health == 1, "Tumble after exception");
+        Survival.Toggle(Ability.NoDamage);
+        Check(Survival.NoDamage && Survival.NoDeath, "Protection combination");
+        Hit("precedence", acid, 25);
+        Survival.Toggle(Ability.NoDeath);
+        Hit("enemy immunity", enemy, 25);
+        Hit("pit immunity", new HurtCollider { deathPit = true, playerKill = true }, 25);
+        Hit("remote player", enemy, 0, new PlayerAvatar());
+        Hit("chip damage", new HurtCollider { damage = 1 }, 25);
+        player.playerHealth.Hurt(int.MaxValue, false, -1, true);
+        Check(player.playerHealth.health == 25, "Direct damage");
+        Explosion(player, false);
+        Explosion(new PlayerAvatar(), true);
+        Survival.Toggle(Ability.InfStamina);
+        Survival.Disable();
+        Check(!Survival.NoDamage && !Survival.NoDeath && !Survival.InfStamina, "Session cleanup");
+        Hit("disabled", enemy, 0);
+        Console.WriteLine("Passed " + checks + " protection checks.");
+        ShortcutTests.Run();
+    }
+}

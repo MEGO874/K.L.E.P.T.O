@@ -99,8 +99,14 @@ namespace Klepto
             scene.RefreshStats();
         }
 
+        private void FixedUpdate()
+        {
+            Survival.RefillStamina();
+        }
+
         private void LateUpdate()
         {
+            Survival.RefillStamina();
             menu.CaptureInput();
         }
 

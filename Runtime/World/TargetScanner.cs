@@ -57,7 +57,7 @@ namespace Klepto
             foreach (var item in All<ValuableObject>())
             {
                 if (!item || item.GetComponent<CosmeticWorldObject>()) continue;
-                Track(item, TargetKind.Valuable, Label.CleanName(item.name, "Valuable"));
+                Track(item, TargetKind.Valuable, DisplayName.Clean(item.name, "Valuable"));
             }
 
             foreach (var box in All<CosmeticWorldObject>())

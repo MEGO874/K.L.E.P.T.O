@@ -14,6 +14,9 @@ A compact Windows x64 control panel and in-game overlay for the Steam version of
 | --- | --- |
 | Insert or Home | Open or close the menu |
 | F8 | Toggle all markers |
+| P | Toggle No Death |
+| O | Toggle No Damage |
+| I | Toggle Inf Stamina |
 | ← and → | Switch tabs |
 | ↑ and ↓ | Select a row |
 | Enter or Space | Toggle a setting or increase its value |
@@ -21,6 +24,40 @@ A compact Windows x64 control panel and in-game overlay for the Steam version of
 | Esc | Close the menu |
 
 The panel stores your profile and support files in `%LOCALAPPDATA%\K.L.E.P.T.O`. On first launch, it imports your previous Contour profile if one is available.
+
+## Valuables and money bags
+
+After a level loads, press **Insert** or **Home**. The right panel lists valuables from all seven size categories on the current map in alphabetical order. Changing levels clears the selection. Equipment and upgrades are excluded.
+
+1. Click **Search valuables** to filter by English name. Press Enter or Esc to leave the search field. Use the wheel or arrows to change pages.
+2. Select a row and click **Spawn item**. Leave enough space on the floor in front of your character.
+3. To spawn a **Money bag**, choose a value between $500 and $100,000. Use the wheel or the + and − buttons for $500 steps. Hold Shift when clicking for $5,000 steps. The bag is a physical valuable that can take damage. Deliver it to an extraction point to collect its value.
+
+Spawning requires a living character in single-player or the host of a multiplayer room. It is disabled in the lobby, shop, tutorial, and arena.
+
+## Protection and stamina
+
+Click a mode in the bottom row to toggle it. Click its key button to rebind it to A–Z or F1–F12, except F8. Esc cancels. Bindings are saved in `hotkeys.txt` next to the profile. Mode shortcuts are suspended while you type in chat or search for valuables.
+
+All three modes start off, affect only your character, and work independently of the markers.
+
+- **No Death** lets ordinary hits reduce your health to 1 HP. Pits, acid, lava, and recognized map traps remain lethal. The overlay checks for Trudge's attack component and no longer treats every hit without an enemy reference as a map trap.
+- **No Damage** blocks HP loss through the damage handler, including environmental damage. Knockback and stuns can still occur. This mode takes priority over No Death. Turning it off restores the selected No Death behavior.
+- **Inf Stamina** refills energy to your current maximum, including upgrades. Turning it off resumes normal consumption.
+
+### Damage checks for Steam build 26893562
+
+The reviewed build has 16 calls to `PlayerHealth.Hurt`, seven to `HurtOther`, and five to `PlayerAvatar.PlayerDeath`. Several attacks share the same call site.
+
+| Source | Handling |
+| --- | --- |
+| Trudge, enemy hitboxes, and map hazards | Checks the source of each hit, including detached attacks and repeated hits |
+| Direct hits, collisions, tumble damage, HP drain, and self-damage | Applies the selected mode in Hurt |
+| Damage routed through HurtOther | The game passes the damage to Hurt after its own checks |
+| SemiAffectExploding | Both protection modes prevent direct death when resolved locally |
+| Three scripted ArenaRace deaths | Unchanged |
+
+Protection does not reverse a death already confirmed by the host. Unusual hazards without recognizable components or names can be misclassified. The automated tests use simulated objects and do not run the game.
 
 ## In-game status
 
@@ -71,7 +108,7 @@ During recovery, the panel checks the fingerprints of the original and temporary
 
 ## Building and testing
 
-You need Windows x64, PowerShell, .NET Framework 4.8 with the C# compiler, and the installed R.E.P.O. libraries. On its first run, the script downloads Mono.Cecil 0.11.6 from NuGet and checks the archive's SHA-256 checksum. For an offline build, place `mono.cecil.0.11.6.nupkg` in `build` beforehand.
+You need Windows x64, PowerShell, .NET Framework 4.8 with the C# compiler, and the installed R.E.P.O. libraries. On its first run, the script downloads Mono.Cecil 0.11.6 and Lib.Harmony 2.4.2 from NuGet and checks both SHA-256 checksums. For an offline build, place `mono.cecil.0.11.6.nupkg` and `lib.harmony.2.4.2.nupkg` in `build` beforehand.
 
 ```powershell
 git clone https://github.com/MEGO874/K.L.E.P.T.O.git
@@ -90,8 +127,10 @@ The build produces a single EXE in the repository root. Close R.E.P.O. before ru
 | Desktop | Windows interface and menu rendering |
 | Shared | Settings, profile, control layout, and symbols |
 | Runtime | Unity menu, scene objects, projection, and rendering |
+| Runtime/Spawn | Map catalog, item placement, and money bags |
+| Runtime/Protection | Damage sources, protection modes, and stamina |
 | Tests | Isolated checks and an example of an incompatible build |
 
 ## License
 
-The K.L.E.P.T.O. source code is licensed under the [MIT license](LICENSE). The EXE includes [Mono.Cecil](THIRD-PARTY-NOTICES.txt). R.E.P.O. libraries and assets are excluded from the distribution. This project is independent of the game's developers.
+The K.L.E.P.T.O. source code is licensed under the [MIT license](LICENSE). The EXE includes [Mono.Cecil and Lib.Harmony](THIRD-PARTY-NOTICES.txt). R.E.P.O. libraries and assets are excluded from the distribution. This project is independent of the game's developers.

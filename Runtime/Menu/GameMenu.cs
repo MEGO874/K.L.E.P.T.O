@@ -12,6 +12,9 @@ namespace Klepto
         private const float InputLock = 0.12f;
         private const float RefreshLockAt = 0.10f;
         private readonly Settings settings;
+        private readonly RunTools tools = new RunTools();
+        private readonly AbilityInput abilities = new AbilityInput();
+        private readonly PanelCanvas abilityCanvas = new PanelCanvas();
         private Texture2D image;
         private long imageStamp;
         private bool open;
@@ -28,10 +31,23 @@ namespace Klepto
         private static Rect Bounds()
         {
             float scale = Mathf.Clamp(Screen.height / 1080f, 0.9f, 1.45f);
-            scale = Mathf.Min(scale, (Screen.height - 30f) / MenuLayout.Height, (Screen.width - 30f) / MenuLayout.Width);
+            scale = Mathf.Min(scale, (Screen.height - 30f) / AbilityPanel.TotalHeight, (Screen.width - 30f) / RunPanel.TotalWidth);
             float width = Mathf.Round(MenuLayout.Width * scale);
             float height = Mathf.Round(MenuLayout.Height * scale);
-            return new Rect(Mathf.Round((Screen.width - width) / 2), Mathf.Round((Screen.height - height) / 2), width, height);
+            return new Rect(Mathf.Round((Screen.width - RunPanel.TotalWidth * scale) / 2),
+                Mathf.Round((Screen.height - AbilityPanel.TotalHeight * scale) / 2), width, height);
+        }
+
+        private static Rect AbilityBounds(Rect menu)
+        {
+            float scale = menu.width / MenuLayout.Width;
+            return new Rect(menu.x, menu.yMax + RunPanel.Gap * scale, RunPanel.TotalWidth * scale, AbilityPanel.Height * scale);
+        }
+
+        private static Rect PanelBounds(Rect menu)
+        {
+            float scale = menu.width / MenuLayout.Width;
+            return new Rect(menu.xMax + RunPanel.Gap * scale, menu.y, RunPanel.Width * scale, menu.height);
         }
 
         public void RefreshImage()
@@ -51,6 +67,8 @@ namespace Klepto
             drag = null;
             if (!open)
             {
+                tools.Close();
+                abilities.Cancel();
                 Cursor.lockState = cursorLock;
                 Cursor.visible = cursorVisible;
                 return;
@@ -76,16 +94,27 @@ namespace Klepto
 
         public bool HandleInput(float now)
         {
-            if (!Application.isFocused) return false;
+            if (!Application.isFocused)
+            {
+                tools.EndSearch();
+                abilities.Cancel();
+                return false;
+            }
             var keyboard = Keyboard.current;
             bool toggleMenu = keyboard != null && (keyboard.insertKey.wasPressedThisFrame || keyboard.homeKey.wasPressedThisFrame);
             bool toggleAll = keyboard != null && keyboard.f8Key.wasPressedThisFrame;
+            bool editing = tools.Searching || abilities.Listening;
+            bool chat = ChatManager.instance && !ChatManager.instance.StateIsInactive();
+            if (chat) abilities.Cancel();
+            if (keyboard != null && !chat && !tools.Searching && !toggleMenu)
+                tools.Show(abilities.Read(keyboard), now);
             if (!open && !toggleMenu && !toggleAll) return false;
 
             string previous = Profile.Encode(settings);
             if (toggleMenu) Toggle();
-            if (toggleAll) settings.Enabled = !settings.Enabled;
-            if (open && keyboard != null) HandleKeys(keyboard);
+            if (toggleAll && !editing) settings.Enabled = !settings.Enabled;
+            if (open) tools.Update(keyboard);
+            if (open && keyboard != null && !editing) HandleKeys(keyboard);
             if (open && Mouse.current != null) HandleMouse(Mouse.current, now);
             return previous != Profile.Encode(settings);
         }
@@ -106,9 +135,32 @@ namespace Klepto
         {
             Vector2 position = mouse.position.ReadValue();
             Rect area = Bounds();
+            var panel = PanelBounds(area);
+            Vector2 point = new Vector2(position.x, Screen.height - position.y);
+            bool click = mouse.leftButton.wasPressedThisFrame;
+            if (click)
+            {
+                tools.EndSearch();
+                abilities.Cancel();
+                Rect bar = AbilityBounds(area);
+                if (bar.Contains(point))
+                {
+                    drag = null;
+                    tools.Show(abilities.Click((int)((point.x - bar.x) * RunPanel.TotalWidth / bar.width),
+                        (int)((point.y - bar.y) * AbilityPanel.Height / bar.height)), now);
+                    return;
+                }
+            }
+            if (panel.Contains(point))
+            {
+                drag = null;
+                tools.MouseInput((int)((point.x - panel.x) * RunPanel.Width / panel.width),
+                    (int)((point.y - panel.y) * RunPanel.Height / panel.height), mouse.scroll.ReadValue().y, click, now);
+                return;
+            }
             int x = (int)((position.x - area.x) * MenuLayout.Width / area.width);
             int y = (int)((Screen.height - position.y - area.y) * MenuLayout.Height / area.height);
-            if (mouse.leftButton.wasPressedThisFrame)
+            if (click)
             {
                 MenuLayout.Click(settings, x, y);
                 if (MenuLayout.IsSlider(x, y)) drag = settings.Selection;
@@ -123,14 +175,23 @@ namespace Klepto
 
         public void Draw()
         {
-            if (!open || !image) return;
+            if (!open)
+            {
+                tools.Draw(false, default(Rect));
+                return;
+            }
             GUI.color = Color.white;
-            GUI.DrawTexture(Bounds(), image, ScaleMode.StretchToFill, true);
+            Rect area = Bounds();
+            if (image) GUI.DrawTexture(area, image, ScaleMode.StretchToFill, true);
+            tools.Draw(true, PanelBounds(area));
+            abilityCanvas.Begin(AbilityBounds(area), RunPanel.TotalWidth, AbilityPanel.Height);
+            abilities.Draw(abilityCanvas);
         }
 
         public void Dispose()
         {
             if (open) Toggle();
+            Survival.Disable();
             if (image) Object.Destroy(image);
         }
     }

@@ -40,6 +40,8 @@ namespace Klepto
         public void Complete()
         {
             Compare(GameFiles.GameLibrary, ReferenceLibrary);
+            Compare("UnityEngine.PhysicsModule.dll", "5F50CA4E6EF3245CE9BD03CCC3825E7B45A298C3F591891B61ABF3916F7A94B4");
+            Compare("PhotonUnityNetworking.dll", "4D8EE71430644FC5F2B2FA344EF626880B936AE1BABE24947F91A4780E336205");
             Compare("Unity.InputSystem.dll", "924791EE8C797467E2A5D17A9CA44F410136A65307FD8EF831BD71202261FBA4");
             Compare("Unity.Localization.dll", "FFF012CD077CC8FD1EDFD3C3FBFD0DBD3CAD0A024D2DEFCB840DFDFEEF411A70");
             Compare("UnityEngine.CoreModule.dll", "C839A303A89F5F0F4B8AA7236CFE651F1FA2E51CED2BC483EEEAF5C347423B08");

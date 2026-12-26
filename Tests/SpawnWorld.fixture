@@ -1,0 +1,222 @@
+using System;
+using System.Collections.Generic;
+using Klepto;
+using UnityEngine;
+
+namespace UnityEngine
+{
+    public class Object
+    {
+        public string name = "Sample";
+        public static implicit operator bool(Object value) { return value != null; }
+        public static GameObject Instantiate(GameObject original, Vector3 position, Quaternion rotation)
+        {
+            return GameObject.Last = new GameObject { name = original.name };
+        }
+    }
+
+    public class GameObject : Object
+    {
+        public static GameObject Last;
+        public ValuableObject value = new ValuableObject();
+        public T GetComponent<T>() where T : class { return value as T; }
+    }
+
+    public class Transform : Object
+    {
+        public Vector3 position = new Vector3();
+        public Vector3 forward = new Vector3();
+    }
+
+    public class Camera : Object
+    {
+        public static Camera main = new Camera();
+        public Transform transform = new Transform();
+    }
+
+    public struct Quaternion { public static Quaternion identity = new Quaternion(); }
+    public struct Vector3
+    {
+        public float y;
+        public float sqrMagnitude { get { return 1; } }
+        public Vector3 normalized { get { return this; } }
+        public static Vector3 up = new Vector3 { y = 1 }, down = new Vector3 { y = -1 }, zero = new Vector3();
+        public static Vector3 ProjectOnPlane(Vector3 point, Vector3 up) { return point; }
+        public static Vector3 operator +(Vector3 v, Vector3 w) { return v; }
+        public static Vector3 operator -(Vector3 v, Vector3 w) { return v; }
+        public static Vector3 operator *(Vector3 v, float f) { return v; }
+    }
+    public enum QueryTriggerInteraction { Ignore }
+    public struct RaycastHit { public Vector3 point, normal; }
+    public static class Physics
+    {
+        public static bool Wall;
+        public static bool Floor = true;
+        public const int DefaultRaycastLayers = -5;
+        public static bool Raycast(Vector3 a, Vector3 b, float c, int d, QueryTriggerInteraction e) { return Wall; }
+        public static bool Raycast(Vector3 a, Vector3 b, out RaycastHit hit, float c, int d, QueryTriggerInteraction e)
+        {
+            hit = new RaycastHit { normal = Vector3.up };
+            return Floor;
+        }
+        public static bool CheckSphere(Vector3 a, float c, int d, QueryTriggerInteraction e) { return false; }
+        public static bool Linecast(Vector3 a, Vector3 b, int d, QueryTriggerInteraction e) { return false; }
+    }
+}
+
+namespace Photon.Pun
+{
+    public static class PhotonNetwork
+    {
+        public static string LastPath;
+        public static GameObject InstantiateRoomObject(string path, Vector3 position, Quaternion rotation, byte group, object[] data)
+        {
+            LastPath = path;
+            return GameObject.Last = new GameObject { name = path };
+        }
+    }
+}
+
+public static class SemiFunc
+{
+    public static bool Host = true, Multiplayer, Generated = true;
+    public static bool IsMasterClientOrSingleplayer() { return !Multiplayer || Host; }
+    public static bool IsMultiplayer() { return Multiplayer; }
+    public static bool RunIsLevel() { return true; }
+    public static bool RunIsRecording() { return false; }
+    public static bool LevelGenDone() { return Generated; }
+}
+
+public class PlayerAvatar : UnityEngine.Object
+{
+    public static PlayerAvatar instance = new PlayerAvatar();
+    public Transform playerTransform = new Transform();
+    public UnityEngine.Object playerHealth = new UnityEngine.Object();
+    public bool deadSet;
+}
+
+public class ValuableObject : UnityEngine.Object
+{
+    internal int dollarValueOverride = 0;
+    public int Value;
+    public void DollarValueSetLogic() { Value = dollarValueOverride == 0 ? 1234 : dollarValueOverride; }
+}
+
+public class Level : UnityEngine.Object
+{
+    public string NarrativeName = "Map";
+    public List<LevelValuables> ValuablePresets = new List<LevelValuables>();
+}
+public class LevelValuables : UnityEngine.Object
+{
+    public List<PrefabRef> tiny, small, medium, big, wide, tall, veryTall;
+}
+
+public class PrefabRef
+{
+    public string ResourcePath, PrefabName;
+    public GameObject Prefab = new GameObject();
+    public bool IsFinalized = true;
+    public bool IsValid() { return !string.IsNullOrEmpty(ResourcePath); }
+}
+
+public class LevelGenerator : UnityEngine.Object
+{
+    public static LevelGenerator Instance = new LevelGenerator();
+    public Level Level = new Level();
+}
+public class RunManager : UnityEngine.Object
+{
+    public static RunManager instance = new RunManager();
+    public Level levelCurrent = LevelGenerator.Instance.Level;
+}
+public class GameDirector : UnityEngine.Object
+{
+    public enum gameState { Main }
+    public gameState currentState;
+    public static GameDirector instance = new GameDirector();
+    public Camera MainCamera = Camera.main;
+}
+public class AssetManager : UnityEngine.Object
+{
+    public static AssetManager instance = new AssetManager();
+    public GameObject surplusValuableSmall = new GameObject { name = "SmallBag" };
+    public GameObject surplusValuableMedium = new GameObject { name = "MediumBag" };
+    public GameObject surplusValuableBig = new GameObject { name = "LargeBag" };
+}
+public class ValuableDirector : UnityEngine.Object
+{
+    public static ValuableDirector instance = new ValuableDirector();
+}
+
+internal static class SpawnWorld
+{
+    private static int checks;
+    private static void Check(bool valid, string message)
+    {
+        if (!valid) throw new Exception(message);
+        checks++;
+    }
+
+    private static void Main()
+    {
+        var generator = LevelGenerator.Instance;
+        var catalog = new LevelCatalog();
+        var spawner = new ValuableSpawner();
+        var a = new PrefabRef { ResourcePath = "Valuables/A", PrefabName = "Valuable Clock" };
+        var b = new PrefabRef { ResourcePath = "Valuables/B", PrefabName = "Vase" };
+        var c = new PrefabRef { ResourcePath = "Valuables/C", PrefabName = "Lamp", IsFinalized = false };
+        generator.Level.ValuablePresets.Add(new LevelValuables
+        {
+            small = new List<PrefabRef> { a, c, a, null }, veryTall = new List<PrefabRef> { b }
+        });
+        catalog.Refresh(true);
+        Check(catalog.Items.Selected.Name == "Clock" && catalog.Items.At(2) == null, "finalized only");
+        Check(catalog.Items.At(1).Size == "Very tall", "all size buckets");
+        spawner.Spawn(catalog, false, 1);
+        Check(GameObject.Last.value.Value == 1234, "native price");
+        GameObject.Last = null;
+        spawner.Spawn(catalog, true, 1.1f);
+        Check(!GameObject.Last, "cooldown");
+        SemiFunc.Multiplayer = true;
+        SemiFunc.Host = false;
+        spawner.Spawn(catalog, true, 2);
+        spawner.Spawn(catalog, false, 3);
+        Check(!GameObject.Last, "guest blocked");
+        SemiFunc.Host = true;
+        spawner.Spawn(catalog, false, 4);
+        Check(Photon.Pun.PhotonNetwork.LastPath == a.ResourcePath, "host level path");
+        spawner.Spawn(catalog, true, 5);
+        Check(GameObject.Last.name == "Valuables/MediumBag" && GameObject.Last.value.Value == 5000, "medium bag");
+        catalog.Items.ChangePrice(10);
+        spawner.Spawn(catalog, true, 6);
+        Check(GameObject.Last.name == "Valuables/LargeBag" && GameObject.Last.value.Value == 10000, "large bag");
+        catalog.Items.ChangePrice(-19);
+        spawner.Spawn(catalog, true, 7);
+        Check(GameObject.Last.name == "Valuables/SmallBag" && GameObject.Last.value.Value == 500, "small bag");
+
+        GameObject.Last = null;
+        generator.Level = new Level();
+        generator.Level.ValuablePresets.Add(new LevelValuables { wide = new List<PrefabRef> { c } });
+        spawner.Spawn(catalog, false, 8);
+        Check(!GameObject.Last, "old level selection rejected");
+        RunManager.instance.levelCurrent = generator.Level;
+        catalog.Refresh(false);
+        Check(catalog.Items.Selected.Name == "Lamp" && catalog.Items.At(1) == null, "new level only");
+        Physics.Wall = true;
+        spawner.Spawn(catalog, false, 9);
+        Check(!GameObject.Last, "wall blocked");
+        Physics.Wall = false;
+        Physics.Floor = false;
+        spawner.Spawn(catalog, true, 10);
+        Check(!GameObject.Last, "no floor");
+        Physics.Floor = true;
+        PlayerAvatar.instance.deadSet = true;
+        spawner.Spawn(catalog, false, 11);
+        Check(!GameObject.Last, "dead players blocked");
+        SemiFunc.Generated = false;
+        catalog.Refresh(false);
+        Check(!catalog.Available && catalog.Items.Selected == null, "loading clears catalog");
+        Console.WriteLine("Passed " + checks + " spawn checks.");
+    }
+}

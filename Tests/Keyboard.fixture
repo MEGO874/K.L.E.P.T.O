@@ -1,0 +1,80 @@
+using System;
+using System.IO;
+using Klepto;
+using UnityEngine.InputSystem;
+
+namespace UnityEngine.InputSystem
+{
+    public enum Key { Escape, P, I, O, F8, F12 }
+
+    public sealed class KeyControl
+    {
+        public Key keyCode;
+        public bool wasPressedThisFrame;
+    }
+
+    public sealed class Keyboard
+    {
+        public KeyControl[] allKeys;
+        public KeyControl escapeKey { get { return this[Key.Escape]; } }
+        public KeyControl this[Key key] { get { return allKeys[(int)key]; } }
+
+        public Keyboard(Key? pressed)
+        {
+            var keys = (Key[])Enum.GetValues(typeof(Key));
+            allKeys = Array.ConvertAll(keys, key => new KeyControl { keyCode = key, wasPressedThisFrame = key == pressed });
+        }
+    }
+}
+
+internal static class ShortcutTests
+{
+    private static int checks;
+
+    private static void Check(bool result, string description)
+    {
+        if (!result) throw new InvalidOperationException(description);
+        checks++;
+    }
+
+    public static void Run()
+    {
+        Files.Home = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "keys-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var input = new AbilityInput();
+            input.Read(new Keyboard(Key.P));
+            Check(Survival.NoDeath && !Survival.NoDamage, "P enables No Death");
+            input.Read(new Keyboard(null));
+            Check(Survival.NoDeath, "Idle frame");
+            input.Read(new Keyboard(Key.O));
+            Check(Survival.NoDamage && Survival.NoDeath, "O enables No Damage independently");
+            input.Read(new Keyboard(Key.I));
+            Check(Survival.InfStamina, "I enables stamina");
+            input.Click(11, 12);
+            Check(!Survival.NoDeath, "Click toggle");
+            input.Click(170, 12);
+            input.Read(new Keyboard(Key.O));
+            Check(input.Listening && Survival.NoDamage, "Reject duplicate without toggling");
+            input.Read(new Keyboard(Key.F8));
+            Check(input.Listening, "ESP key reserved");
+            input.Read(new Keyboard(Key.Escape));
+            Check(!input.Listening, "Escape cancels");
+            input.Click(170, 12);
+            input.Read(new Keyboard(Key.F12));
+            Check(!input.Listening && !Survival.NoDeath, "Binding does not trigger action");
+            input = new AbilityInput();
+            input.Read(new Keyboard(Key.P));
+            Check(!Survival.NoDeath, "Old binding removed");
+            input.Read(new Keyboard(Key.F12));
+            Check(Survival.NoDeath, "Restored binding works");
+            Console.WriteLine("Passed " + checks + " keyboard checks.");
+        }
+        finally
+        {
+            Survival.Disable();
+            File.Delete(Path.Combine(Files.Home, "hotkeys.txt"));
+            if (Directory.Exists(Files.Home)) Directory.Delete(Files.Home);
+        }
+    }
+}

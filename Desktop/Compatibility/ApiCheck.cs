@@ -37,7 +37,8 @@ namespace Klepto
 
         private static bool IsGameDependency(AssemblyNameReference reference)
         {
-            return reference.Name == GameFiles.AssemblyName || reference.Name.StartsWith("Unity", StringComparison.Ordinal);
+            return reference.Name == GameFiles.AssemblyName || reference.Name == "PhotonUnityNetworking" ||
+                reference.Name.StartsWith("Unity", StringComparison.Ordinal);
         }
 
         private void CheckReferences(ModuleDefinition runtime, string library)
@@ -62,7 +63,8 @@ namespace Klepto
         {
             var owner = reference.DeclaringType.Resolve();
             var method = owner == null ? null : owner.Methods.FirstOrDefault(m => m.FullName == reference.FullName);
-            if (method == null && reference.DeclaringType.Scope.Name != GameFiles.AssemblyName)
+            if (method == null && (reference.DeclaringType is GenericInstanceType ||
+                reference.DeclaringType.Scope.Name != GameFiles.AssemblyName))
                 method = reference.Resolve();
             bool matches = method != null && method.IsPublic && method.HasThis == reference.HasThis;
             if (matches)
@@ -106,11 +108,26 @@ namespace Klepto
             Require(game, "PlayerHealth", "health", "System.Int32");
             Require(game, "PlayerHealth", "maxHealth", "System.Int32");
             Require(game, "ValuableObject", "dollarValueCurrent", "System.Single");
+            Require(game, "ValuableObject", "dollarValueOverride", "System.Int32");
+            Require(game, "SemiAffectExploding", "semiAffect", "SemiAffect");
+            Require(game, "SemiAffect", "playerAvatar", "PlayerAvatar");
+            RequireMethod(game, "SemiAffectExploding", "TargetResolve");
+            RequireMethod(game, "HurtCollider", "PlayerHurt", "PlayerAvatar");
+            RequireMethod(game, "PlayerHealth", "Hurt", "System.Int32", "System.Boolean", "System.Int32", "System.Boolean");
 
             var state = game.GetType("ExtractionPoint/State");
             foreach (string label in new[] { "Active", "Warning", "Extracting", "Success", "Surplus", "TaxReturn", "Complete" })
                 report.Check("ExtractionPoint/State::" + label,
                     state != null && state.IsEnum && state.Fields.Any(field => field.Name == label && field.IsLiteral));
+        }
+
+        private void RequireMethod(ModuleDefinition game, string owner, string name, params string[] arguments)
+        {
+            var type = game.GetType(owner);
+            bool found = type != null && type.Methods.Any(method => method.Name == name && !method.IsStatic &&
+                method.ReturnType.FullName == "System.Void" &&
+                method.Parameters.Select(parameter => parameter.ParameterType.FullName).SequenceEqual(arguments));
+            report.Check(owner + "::" + name + "(" + string.Join(",", arguments) + ")", found);
         }
 
         private void Require(ModuleDefinition game, string owner, string name, string type)

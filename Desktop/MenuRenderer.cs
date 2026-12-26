@@ -52,7 +52,7 @@ namespace Klepto
                 DrawSlider(MenuRow.Range, "Range", settings.Range / Settings.RangeStep,
                     Settings.MaxRange / Settings.RangeStep, settings.Range + " m");
                 DrawSlider(MenuRow.Thickness, "Width", settings.Thickness, Settings.MaxThickness, settings.Thickness + " px");
-                Text("Ins: menu    F8: all    Arrows / Enter / +/-", 7, MenuLayout.RowsBottom, 283, 19, Muted);
+                Text("Ins: menu + keybinds    F8: ESP", 7, MenuLayout.RowsBottom, 283, 19, Muted);
                 if (!inGame) DrawActions(status, action, disabled);
                 Border(0, 0, MenuLayout.Width, height, Frame);
             }

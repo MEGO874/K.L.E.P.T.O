@@ -17,6 +17,14 @@ namespace Klepto
             Tests.Equal(true, report.Verified.Any(item => item.Contains("EnemyHealth::healthCurrent")), "reflected field");
             Tests.Equal(true, report.Verified.Any(item => item.Contains("GameDirector::SetDisableInput")), "compiled method");
             Tests.Equal(true, report.Verified.Any(item => item.Contains("UnityEngine.")), "Unity dependency");
+            Tests.Equal(true, report.Verified.Any(item => item.Contains("::get_Prefab()")), "generic prefab reference");
+            Tests.Equal(true, report.Verified.Any(item => item.Contains("PhotonNetwork::InstantiateRoomObject")), "room objects");
+            Tests.Equal(true, report.Verified.Any(item => item.Contains("PlayerHealth::Hurt(")), "local damage method");
+            Tests.Equal(true, report.Verified.Any(item => item.Contains("SemiAffectExploding::TargetResolve(")), "direct explosion");
+            Tests.Equal(true, report.Verified.Any(item => item.Contains("PlayerController::EnergyStart")), "maximum stamina");
+            Tests.Equal(true, report.Verified.Any(item => item.Contains("PlayerController::EnergyCurrent")), "current stamina");
+            Tests.Equal(true, report.Verified.Any(item => item.Contains("HurtCollider::PlayerHurt(")), "damage source");
+            Tests.Equal(true, report.Verified.Any(item => item.Contains("ValuableObject::dollarValueOverride")), "bag value");
             Tests.Equal(true, File.ReadAllBytes(file).SequenceEqual(original), "dump leaves scripts untouched");
             Tests.Equal(false, session.Pending, "dump opens no session");
             Tests.Equal(report.PathOnDisk, session.Dump().PathOnDisk, "stable report per revision");

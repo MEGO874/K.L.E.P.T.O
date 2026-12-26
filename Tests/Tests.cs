@@ -32,6 +32,7 @@ namespace Klepto
                 TestLayers();
                 StatusTests.Run();
                 MenuTests.Run(output);
+                SpawnTests.Run(output);
                 SessionTests.Run(args[0], temporary, output);
                 Console.WriteLine("Passed " + checks + " checks.");
                 return 0;

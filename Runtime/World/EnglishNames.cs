@@ -12,7 +12,7 @@ namespace Klepto
 
         public string Monster(EnemyParent monster)
         {
-            string fallback = Label.CleanName(monster.enemyName, Label.CleanName(monster.name, "Monster"));
+            string fallback = DisplayName.Clean(monster.enemyName, DisplayName.Clean(monster.name, "Monster"));
             var asset = monster.enemyNameLocalized;
             if (asset == null) return fallback;
 
@@ -24,7 +24,7 @@ namespace Klepto
                 name = Translate(asset);
                 if (string.IsNullOrWhiteSpace(name) || name.StartsWith("No translation", StringComparison.OrdinalIgnoreCase))
                     return fallback;
-                names[asset] = Label.CleanName(name, fallback);
+                names[asset] = DisplayName.Clean(name, fallback);
                 return names[asset];
             }
             catch (Exception)
@@ -62,7 +62,7 @@ namespace Klepto
 
         public static string Player(PlayerAvatar avatar)
         {
-            return Label.CleanName(GameFields.Read(avatar, "playerName", ""), "Player");
+            return DisplayName.Clean(GameFields.Read(avatar, "playerName", ""), "Player");
         }
     }
 }

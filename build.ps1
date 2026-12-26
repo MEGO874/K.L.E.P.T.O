@@ -21,22 +21,22 @@ function Invoke-Compiler([string[]]$Options, [string[]]$Sources) {
     if ($LASTEXITCODE) { throw 'Compilation failed.' }
 }
 
-function Get-MetadataReader {
-    $package = Join-Path $build 'mono.cecil.0.11.6.nupkg'
-    $digest = 'D2A23832AAA948BA9A01ACC42B5726E34C5F995958F1B30D45C0E7C70B3A72D5'
-    $url = 'https://api.nuget.org/v3-flatcontainer/mono.cecil/0.11.6/mono.cecil.0.11.6.nupkg'
+function Get-BuildLibrary([string]$Name, [string]$Version, [string]$EntryPath, [string]$Digest) {
+    $file = "$Name.$Version.nupkg"
+    $package = Join-Path $build $file
+    $url = "https://api.nuget.org/v3-flatcontainer/$Name/$Version/$file"
     if (!(Test-Path -LiteralPath $package)) {
         Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $package
     }
     if ((Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash -ne $digest) {
-        throw "Mono.Cecil package hash mismatch. Remove $package and retry."
+        throw "$Name package hash mismatch. Remove $package and retry."
     }
 
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $archive = [IO.Compression.ZipFile]::OpenRead($package)
-    $target = Join-Path $build 'Mono.Cecil.dll'
+    $target = Join-Path $build ([IO.Path]::GetFileName($EntryPath))
     try {
-        $entry = $archive.GetEntry('lib/net40/Mono.Cecil.dll')
+        $entry = $archive.GetEntry($EntryPath)
         [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $target, $true)
     }
     finally { $archive.Dispose() }
@@ -51,7 +51,7 @@ $libraries = @(
     'UnityEngine', 'UnityEngine.CoreModule', 'UnityEngine.IMGUIModule',
     'UnityEngine.ImageConversionModule', 'UnityEngine.TextRenderingModule',
     'Unity.InputSystem', 'Unity.Localization', 'Unity.ResourceManager', 'UnityEngine.UIElementsModule',
-    'PhotonUnityNetworking', 'PhotonRealtime', 'Photon3Unity3D'
+    'PhotonUnityNetworking', 'PhotonRealtime', 'Photon3Unity3D', 'UnityEngine.PhysicsModule'
 )
 $references = foreach ($name in $libraries) {
     $path = Join-Path $managed "$name.dll"
@@ -59,11 +59,12 @@ $references = foreach ($name in $libraries) {
     "/r:$path"
 }
 
+$harmony = Get-BuildLibrary 'lib.harmony' '2.4.2' 'lib/net472/0Harmony.dll' 'D64592E53090464559FCE48612C9CA7C8DC73113841376B7AA3455F46FC5D579'
 $library = Join-Path $build 'KleptoRuntime.dll'
-$libraryOptions = @('/noconfig','/nostdlib','/target:library',"/out:$library") + $references
+$libraryOptions = @('/noconfig','/nostdlib','/target:library',"/out:$library","/r:$harmony","/resource:$harmony,harmony") + $references
 Invoke-Compiler $libraryOptions ($shared + $runtime)
 
-$cecil = Get-MetadataReader
+$cecil = Get-BuildLibrary 'mono.cecil' '0.11.6' 'lib/net40/Mono.Cecil.dll' 'D2A23832AAA948BA9A01ACC42B5726E34C5F995958F1B30D45C0E7C70B3A72D5'
 $windows = @(
     '/platform:x64', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll',
     '/r:System.Runtime.Serialization.dll', '/r:System.Xml.Linq.dll', "/r:$cecil",
@@ -85,6 +86,21 @@ if ($Test) {
     Invoke-Compiler ($windows + @('/main:Klepto.Tests',"/out:$runner")) $sources
     & $runner $GameDirectory $build
     if ($LASTEXITCODE) { throw 'Tests failed.' }
+
+    $sandbox = Join-Path $build 'gameplay'
+    New-Item -ItemType Directory -Force -Path $sandbox | Out-Null
+    $damage = Join-Path $sandbox 'DamageTests.exe'
+    $damageOptions = @('/platform:x64', "/out:$damage", "/r:$harmony", "/resource:$harmony,harmony")
+    $damageSources = @('Tests\Damage.fixture', 'Tests\Keyboard.fixture', 'Runtime\Menu\AbilityInput.cs', 'Runtime\World\GameFields.cs')
+    Invoke-Compiler $damageOptions ($shared + $damageSources + @(Get-SourceFiles 'Runtime\Protection'))
+    & $damage
+    if ($LASTEXITCODE) { throw 'Damage tests failed.' }
+
+    $spawn = Join-Path $sandbox 'SpawnTests.exe'
+    $spawnSources = @('Tests\SpawnWorld.fixture', 'Runtime\World\DisplayName.cs', 'Runtime\World\GameFields.cs')
+    Invoke-Compiler @('/platform:x64', "/out:$spawn") ($shared + $spawnSources + @(Get-SourceFiles 'Runtime\Spawn'))
+    & $spawn
+    if ($LASTEXITCODE) { throw 'Spawn tests failed.' }
 }
 
 Copy-Item -LiteralPath $executable -Destination (Join-Path $PSScriptRoot 'K.L.E.P.T.O.exe') -Force
